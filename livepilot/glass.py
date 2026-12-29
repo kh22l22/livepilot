@@ -193,10 +193,13 @@ class Glass:
     def __init__(self, root: tk.Tk, front: tk.Tk | tk.Toplevel, radius: int, scale: float, hidden: bool = True):
         self.front, self.radius, self.scale = front, radius, scale
         self.sheet = Sheet(root, "LivePilot 배경", hidden)
+        front.withdraw()  # 제자리로 가기 전의 빈 창이 화면에 스치지 않게 한다
         front.overrideredirect(True)
         front.configure(bg=FILL)
         front.geometry(f"1x1+{AWAY}+{AWAY}")
         front.attributes("-topmost", True)
+        front.update_idletasks()
+        front.deiconify()
         front.update_idletasks()
         self.hwnd = win.top(front.winfo_id())
         self.unseen = win.hide_from_capture(self.hwnd) if hidden else True

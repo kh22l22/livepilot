@@ -60,6 +60,7 @@ class Panel:
         win.set_dpi_aware()
         self.settings = settings
         self.root = tk.Tk()
+        self.root.withdraw()  # 꾸미는 동안에는 숨겨 둔다. glass.Glass가 자리를 잡은 뒤 보인다
         self.scale = self.root.winfo_fpixels("1i") / 96
         self.events: queue.Queue = queue.Queue()
         self.screen = Screen(settings.monitor)

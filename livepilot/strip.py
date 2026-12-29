@@ -39,6 +39,7 @@ class Strip:
             raise
         self.events: queue.Queue = queue.Queue()
         self.root = tk.Tk()
+        self.root.withdraw()  # 꾸미는 동안에는 숨겨 둔다. glass.Glass가 자리를 잡은 뒤 보인다
         self.root.title("LivePilot MCP")
         self.scale = self.root.winfo_fpixels("1i") / 96
         self.slot, self.state, self.until, self.rect = "center", "idle", 0.0, (0, 0, 0, 0)
