@@ -1,0 +1,3 @@
+# NVIDIA 그래픽카드로 말소리를 받아쓸 때만 필요하다. --no-deps로 설치한다
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.29.0.40

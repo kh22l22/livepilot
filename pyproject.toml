@@ -1,0 +1,33 @@
+[project]
+name = "livepilot"
+version = "1.1.0"
+description = "실시간으로 PC를 조작하는 에이전트"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "anthropic>=2.25",
+    "httpx2>=2.18",
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "dxcam>=0.3",
+    "mss>=10.0",
+    "comtypes>=1.4",
+    "pyjwt[crypto]>=2.10",
+    "pywin32>=310",
+]
+
+[project.optional-dependencies]
+voice = ["sounddevice>=0.5", "faster-whisper>=1.1"]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["livepilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# UI Automation이 안에서 처리하고 넘어가는 예외까지 치명적 오류처럼 찍으므로 끈다.
+addopts = "-p no:faulthandler"

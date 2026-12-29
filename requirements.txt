@@ -1,0 +1,9 @@
+anthropic>=2.25
+httpx2>=2.18
+numpy>=2.0
+opencv-python-headless>=4.10
+dxcam>=0.3
+mss>=10.0
+comtypes>=1.4
+pyjwt[crypto]>=2.10
+pywin32>=310

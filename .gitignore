@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+
+# 지시와 동작 기록, 고치기 전 엑셀 사본, 가릴 프로그램 목록: 개인 내용이 들어갈 수 있다
+logs/
+backup/
+hidden.json
+
+# 잠가 둔 API 키와 로그인 정보, 패널에서 고른 설정
+keys.bin
+keys.new
+keys.lock
+settings.json
