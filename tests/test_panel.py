@@ -779,3 +779,21 @@ def test_background_comes_back_after_windows_refused_it_once(panel, monkeypatch)
         assert not sheet.shown
     sheet.paint(picture, LEFT, 100)
     assert sheet.shown
+
+
+def test_a_new_window_stays_out_of_sight_until_it_is_in_place(monkeypatch):
+    """제자리로 가기 전의 빈 창이 화면 왼쪽 위에 스치면 안 된다."""
+    import tkinter as tk
+
+    from livepilot import glass
+
+    root, states, real = tk.Tk(), [], glass.Sheet
+    root.withdraw()
+    front = tk.Toplevel(root)
+    monkeypatch.setattr(glass, "Sheet", lambda *args: states.append(front.state()) or real(*args))
+    try:
+        made = glass.Glass(root, front, 10, 1.0)
+        assert states == ["withdrawn"] and front.state() == "normal" and front.winfo_x() < -9000
+        made.release()
+    finally:
+        root.destroy()

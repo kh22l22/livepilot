@@ -18,6 +18,7 @@ class Overlay:
     def __init__(self, root: tk.Tk, screen: Screen):
         self.screen = screen
         self.window = tk.Toplevel(root, bg=CLEAR)
+        self.window.withdraw()  # 투명해지기 전의 창이 화면에 스치지 않게 한다
         self.window.title("LivePilot 화면 표시")
         self.window.protocol("WM_DELETE_WINDOW", lambda: None)  # 패널과 함께만 닫힌다
         self.window.overrideredirect(True)
@@ -25,6 +26,8 @@ class Overlay:
         self.window.attributes("-topmost", True, "-transparentcolor", CLEAR)
         self.canvas = tk.Canvas(self.window, bg=CLEAR, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
+        self.window.update_idletasks()
+        self.window.deiconify()
         self.window.update_idletasks()
         win.make_click_through(self.window.winfo_id())
         self._timers: dict[str, str] = {}  # 저절로 지울 때를 맞춰 둔 것

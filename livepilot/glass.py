@@ -156,11 +156,14 @@ class Sheet:
 
     def __init__(self, root: tk.Misc, title: str, hidden: bool = True):
         self.window = tk.Toplevel(root)
+        self.window.withdraw()
         self.window.overrideredirect(True)
         self.window.geometry(f"1x1+{AWAY}+{AWAY}")
         self.window.title(title)
         self.window.protocol("WM_DELETE_WINDOW", lambda: None)
         self.window.attributes("-topmost", True)
+        self.window.update_idletasks()
+        self.window.deiconify()
         self.window.update_idletasks()
         self.hwnd = win.top(self.window.winfo_id())
         win.add_style(self.hwnd, LAYERED | THROUGH | TOOL | IDLE)
@@ -192,8 +195,8 @@ class Glass:
 
     def __init__(self, root: tk.Tk, front: tk.Tk | tk.Toplevel, radius: int, scale: float, hidden: bool = True):
         self.front, self.radius, self.scale = front, radius, scale
+        front.withdraw()  # 제자리로 가기 전의 빈 창이 화면에 스치지 않게 한다. 유리판을 만드는 동안에도 그려질 수 있어 먼저 한다
         self.sheet = Sheet(root, "LivePilot 배경", hidden)
-        front.withdraw()  # 제자리로 가기 전의 빈 창이 화면에 스치지 않게 한다
         front.overrideredirect(True)
         front.configure(bg=FILL)
         front.geometry(f"1x1+{AWAY}+{AWAY}")
