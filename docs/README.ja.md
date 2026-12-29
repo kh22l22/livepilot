@@ -77,6 +77,20 @@ setx LIVEPILOT_VOICE_LANGUAGE ja
 
 音声認識は、この PC の Whisper が初期設定です。ElevenLabs や OpenAI などにも切り替えられます。
 
+## Claude Code と Codex から使う
+
+LivePilot は MCP サーバーでもあり、Claude Code と Codex から LivePilot を通してこの PC を操作できます。LivePilot に API キーは要りません。LivePilot のフォルダーでどちらかを実行し、新しい会話で頼んでください。
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+音声入力とリアルタイムの見守りは LivePilot アプリだけで使えます。[詳しく(英語)](guide.en.md#calling-it-from-claude-code-and-codex)
+
 ## 使う前に
 
 - **画面が送信されます。** 作業中は、操作しているモニターの画面全体が、選んだモデルの会社に送られます。見られて困るウィンドウは閉じるか隠してください。

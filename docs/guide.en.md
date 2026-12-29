@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [한국어](guide.md)
 
-[What it can do](#what-it-can-do) · [Installing](#installing) · [Getting started](#getting-started) · [Models and prices](#models-and-prices) · [Safety](#safety) · [Speed](#speed) · [Tests](#tests)
+[What it can do](#what-it-can-do) · [Installing](#installing) · [Getting started](#getting-started) · [Models and prices](#models-and-prices) · [Safety](#safety) · [Calling it from Claude Code and Codex](#calling-it-from-claude-code-and-codex) · [Speed](#speed) · [Tests](#tests)
 
 ## What it can do
 
@@ -303,6 +303,30 @@ Move the mouse firmly or press a key and it lets go. Press `Esc` twice and it st
 - Close windows that must not be seen or move them to another monitor. You can also choose programs to hide in the menu, but taskbar previews and Windows notifications are not hidden.
 - `logs/` keeps a record of requests and actions on this PC. Screens are not saved, and for typed text only the length is.
 - How long the content is kept and whether it is used to improve models depends on the company and plan. Personal subscriptions and free tiers may use it, so if work screens are involved, check the privacy settings of the company you chose first.
+
+## Calling it from Claude Code and Codex
+
+LivePilot also works as an MCP server. When you ask Claude Code or Codex, they make the decisions, and LivePilot shows them the screen and moves the mouse and keyboard. LivePilot needs no API key for this. It uses the limits of the account you already use in Claude Code or Codex.
+
+Run the one that matches your program once, in the LivePilot folder. If you installed LivePilot earlier, run `git pull` and then `.venv\Scripts\python -m pip install -r requirements.txt` again first.
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+Open a new conversation and ask for something like "open Notepad with livepilot and write a greeting". Run the command again if you move the LivePilot folder. To remove it, run `claude mcp remove --scope user livepilot` or `codex mcp remove livepilot`.
+
+- While it operates, a small window at the top of the screen shows who is doing what. After 90 seconds without a call everything is turned off, including the screen capture.
+- The safety rules are the same. Before buttons such as send or delete the small window asks, and you answer by pressing its button yourself. Claude Code and Codex can't answer for you.
+- Move the mouse firmly, press `Stop` or press `Esc` twice and it stops. After that it needs your permission to go on.
+- Pictures of the screen go to the company behind Claude Code or Codex. Programs you chose to hide in the menu are hidden here too.
+- Voice input works in the LivePilot app only. So do the features for which LivePilot has to call a model itself: watching live and judging, clicking what it recognizes, finding a scene on a timeline, pinning name tags, and describing a video.
+- Codex waits up to 60 seconds for one tool. If you often need longer, add `tool_timeout_sec = 600` under `[mcp_servers.livepilot]` in `~/.codex/config.toml`.
+- It doesn't work in ChatGPT on the web, because the server runs on this PC and has no address on the internet.
 
 ## Speed
 

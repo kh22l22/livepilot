@@ -76,6 +76,20 @@ python -m venv .venv
 
 음성 인식은 이 PC의 Whisper가 기본이고, ElevenLabs, OpenAI, 네이버 클로바 등으로 [바꿀 수 있습니다](guide.md#음성-인식기-고르기).
 
+## Claude Code와 Codex에서 부르기
+
+LivePilot은 MCP 서버이기도 해서, Claude Code와 Codex가 LivePilot으로 이 PC를 조작할 수 있습니다. LivePilot에 API 키를 넣지 않아도 됩니다. LivePilot 폴더에서 둘 중 하나를 실행하고 새 대화에서 시키세요.
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+음성 입력과 실시간 지켜보기는 LivePilot 앱에서만 됩니다. [자세히](guide.md#claude-code와-codex에서-부르기)
+
 ## 쓰기 전에 알아 두세요
 
 - **화면이 전송됩니다.** 일하는 동안 조작하는 모니터의 화면 전체가 고른 모델의 회사로 갑니다. 보이면 안 되는 창은 닫거나 메뉴에서 가리세요.

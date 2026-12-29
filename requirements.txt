@@ -7,3 +7,4 @@ mss>=10.0
 comtypes>=1.4
 pyjwt[crypto]>=2.10
 pywin32>=310
+mcp>=2.4

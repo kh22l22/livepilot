@@ -77,6 +77,20 @@ setx LIVEPILOT_VOICE_LANGUAGE zh
 
 语音识别默认使用本机的 Whisper,也可以换成 ElevenLabs、OpenAI 等服务。
 
+## 在 Claude Code 和 Codex 中使用
+
+LivePilot 也是一个 MCP 服务器,Claude Code 和 Codex 可以通过它操作这台电脑,LivePilot 里不需要填 API 密钥。在 LivePilot 文件夹中运行其中一条,然后在新对话里提出要求。
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+语音输入和实时观察只能在 LivePilot 应用中使用。[详细说明(英文)](guide.en.md#calling-it-from-claude-code-and-codex)
+
 ## 使用前请注意
 
 - **屏幕内容会被发送出去。** 工作期间,它所操作的显示器的整个画面会发送给所选模型的公司。不想被看到的窗口请先关闭或隐藏。

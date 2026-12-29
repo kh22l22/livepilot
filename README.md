@@ -77,6 +77,20 @@ Fifteen tasks, three runs each, such as filling in a form, deleting only adverti
 
 Speech is recognised on your PC with Whisper by default, and you can [switch](docs/guide.en.md#choosing-a-speech-recognizer) to ElevenLabs, OpenAI and other services.
 
+## Use it from Claude Code or Codex
+
+LivePilot is also an MCP server, so Claude Code and Codex can operate your PC through it, with no API key in LivePilot. Run one of these in the LivePilot folder, then open a new conversation and ask.
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+Voice and live watching stay in the LivePilot app. [Details](docs/guide.en.md#calling-it-from-claude-code-and-codex)
+
 ## Before you use it
 
 - **Your screen is sent out.** While it works, everything on the monitor it controls goes to the company behind the model you chose. Close or hide windows that must stay private.

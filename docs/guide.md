@@ -2,7 +2,7 @@
 
 [처음으로](README.ko.md) · [English](guide.en.md)
 
-[할 수 있는 일](#할-수-있는-일) · [설치하기](#설치하기) · [시작하기](#시작하기) · [모델과 요금](#모델과-요금) · [안전](#안전) · [속도](#속도) · [시험](#시험)
+[할 수 있는 일](#할-수-있는-일) · [설치하기](#설치하기) · [시작하기](#시작하기) · [모델과 요금](#모델과-요금) · [안전](#안전) · [Claude Code와 Codex에서 부르기](#claude-code와-codex에서-부르기) · [속도](#속도) · [시험](#시험)
 
 ## 할 수 있는 일
 
@@ -295,6 +295,30 @@ LivePilot은 Claude에 가장 잘 맞춰져 있고, 시험도 Claude로 가장 �
 - 보이면 안 되는 창은 닫거나 다른 모니터로 옮기세요. 메뉴에서 가릴 프로그램을 고를 수도 있지만, 작업 표시줄의 미리 보기와 Windows 알림은 가려지지 않습니다.
 - `logs/`에는 지시와 동작이 이 PC에 기록됩니다. 화면은 남기지 않고, 입력한 글은 길이만 남깁니다.
 - 보낸 내용을 얼마나 보관하고 모델 개선에 쓰는지는 회사와 요금제마다 다릅니다. 개인 구독이나 무료 등급에서는 쓰일 수 있으니, 업무 화면을 다룬다면 고른 회사의 개인정보 설정을 먼저 확인하세요.
+
+## Claude Code와 Codex에서 부르기
+
+LivePilot은 MCP 서버로도 움직입니다. Claude Code나 Codex에서 시키면 그쪽이 판단하고, LivePilot은 화면을 보여 주고 마우스와 키보드를 움직입니다. LivePilot에 API 키를 넣지 않아도 되고, Claude Code와 Codex에 원래 로그인해 둔 계정의 한도를 씁니다.
+
+LivePilot 폴더에서 쓰는 프로그램에 맞는 것을 한 번 실행하세요. 전에 설치했다면 `git pull` 뒤에 `.venv\Scripts\python -m pip install -r requirements.txt`를 먼저 다시 실행하세요.
+
+```powershell
+.\LivePilot.cmd connect claude
+```
+
+```powershell
+.\LivePilot.cmd connect codex
+```
+
+새 대화를 열고 "livepilot으로 메모장을 열어서 인사말을 써 줘"처럼 시키면 됩니다. LivePilot 폴더를 옮겼으면 다시 실행하세요. 없애려면 `claude mcp remove --scope user livepilot`이나 `codex mcp remove livepilot`을 실행합니다.
+
+- 조작하는 동안 화면 위에 누가 무엇을 하는지 보여 주는 작은 창이 뜹니다. 90초 동안 부르지 않으면 화면 캡처까지 모두 꺼집니다.
+- 안전 규칙은 똑같습니다. 보내기나 삭제 같은 단추 앞에서는 이 작은 창이 묻고, 직접 단추를 눌러 답해야 합니다. Claude Code나 Codex가 대신 답할 수 없습니다.
+- 마우스를 확실히 움직이거나 `정지`나 `Esc` 두 번을 누르면 멈춥니다. 그 뒤에는 다시 허락해야 이어서 합니다.
+- 화면 그림은 Claude Code나 Codex에 연결된 회사로 갑니다. 메뉴에서 가려 둔 프로그램은 여기서도 가려집니다.
+- 음성 입력은 LivePilot 앱에서만 됩니다. LivePilot이 스스로 모델을 불러야 하는 기능(실시간으로 지켜보며 판단하기, 보며 누르기, 재생 막대에서 장면 찾기, 이름표 달기, 영상 해설)도 앱에서만 됩니다.
+- Codex는 도구 하나를 60초까지만 기다립니다. 더 오래 걸리는 일이 잦으면 `~/.codex/config.toml`의 `[mcp_servers.livepilot]` 아래에 `tool_timeout_sec = 600`을 넣으세요.
+- 웹의 ChatGPT에서는 쓸 수 없습니다. 이 PC에서 도는 서버라 인터넷에서 부를 주소가 없습니다.
 
 ## 속도
 

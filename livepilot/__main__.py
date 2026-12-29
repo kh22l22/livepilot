@@ -7,6 +7,7 @@
     python -m livepilot login           ChatGPT 구독에 로그인한다 (브라우저가 열린다)
     python -m livepilot models          고를 수 있는 모델을 보여 준다
     python -m livepilot scribes         고를 수 있는 음성 인식기를 보여 준다
+    python -m livepilot connect claude  Claude Code에서 LivePilot을 부를 수 있게 등록한다 (Codex는 connect codex)
     python -m livepilot doctor          실행에 필요한 것을 점검한다
 """
 
@@ -17,6 +18,7 @@ import statistics
 import sys
 import threading
 import time
+from pathlib import Path
 
 from . import config, voice, win, words
 from .body import describe
@@ -45,6 +47,8 @@ def main() -> None:
     bench.add_argument("--live", action="store_true", help=t("모델 응답 시간도 측정 (API로만, 요금 발생)"))
     login = commands.add_parser("login", help=t("ChatGPT 구독에 로그인"))
     login.add_argument("provider", nargs="?", choices=("chatgpt",), default="chatgpt")
+    connect = commands.add_parser("connect", help=t("Claude Code나 Codex에서 LivePilot을 부를 수 있게 등록 (MCP)"))
+    connect.add_argument("program", choices=("claude", "codex"))
     commands.add_parser("models", help=t("고를 수 있는 모델 보기"))
     commands.add_parser("scribes", help=t("고를 수 있는 음성 인식기 보기"))
     commands.add_parser("doctor", help=t("실행 환경 점검"))
@@ -61,6 +65,8 @@ def main() -> None:
         measure(settings, args.live)
     elif args.command == "login":
         sys.exit(sign_in())
+    elif args.command == "connect":
+        sys.exit(connect_to(args.program))
     elif args.command == "models":
         show_models(settings)
     elif args.command == "scribes":
@@ -99,6 +105,27 @@ def sign_in() -> int:
         done, trouble = "", str(error)
     print(t("{} 구독({})에 로그인했습니다.", "ChatGPT", done) if done else trouble)
     return 0 if done else 1
+
+
+def connect_to(program: str) -> int:
+    """Claude Code나 Codex의 설정에 LivePilot MCP 서버를 등록한다. 앞서 등록한 것은 새 위치로 바꾼다."""
+    import shutil
+    import subprocess
+
+    label = {"claude": "Claude Code", "codex": "Codex"}[program]
+    scope = ["--scope", "user"] if program == "claude" else []
+    server = [sys.executable, "-X", "utf8", str(Path(__file__).resolve().parent.parent / "mcp_server.py")]
+    add = ["mcp", "add", *scope, "livepilot", "--", *server]
+    found = shutil.which(program)
+    if not found:
+        print(t("{}를 찾지 못했습니다. 설치한 뒤 다시 하거나, 이 명령을 직접 실행하세요:", label))
+        print(subprocess.list2cmdline([program, *add]))
+        return 1
+    subprocess.run([found, "mcp", "remove", *scope, "livepilot"], capture_output=True)
+    if code := subprocess.call([found, *add]):
+        return code
+    print(t("{}에 등록했습니다. 새 대화를 열고 \"livepilot으로 메모장 열어 줘\"처럼 시켜 보세요.", label))
+    return 0
 
 
 def show_models(settings: config.Settings) -> None:

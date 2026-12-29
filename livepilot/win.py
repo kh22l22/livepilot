@@ -92,6 +92,8 @@ user32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
 kernel32.OpenProcess.restype = w.HANDLE
 kernel32.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
 kernel32.CloseHandle.argtypes = [w.HANDLE]
+kernel32.CreateMutexW.argtypes = [w.LPVOID, w.BOOL, w.LPCWSTR]
+kernel32.CreateMutexW.restype = w.HANDLE
 
 _MONITORENUMPROC = ctypes.WINFUNCTYPE(w.BOOL, w.HMONITOR, w.HDC, ctypes.POINTER(w.RECT), w.LPARAM)
 user32.EnumDisplayMonitors.argtypes = [w.HDC, ctypes.POINTER(w.RECT), _MONITORENUMPROC, w.LPARAM]
@@ -122,6 +124,19 @@ def scale() -> float:
 def set_dpi_aware() -> None:
     """좌표를 실제 픽셀로 다루려면 창을 하나라도 만들기 전에 불러야 한다."""
     user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # PER_MONITOR_AWARE_V2
+
+
+def claim(name: str) -> int:
+    """이 PC에서 하나만 할 수 있는 일을 맡는다. 다른 프로그램이 이미 맡고 있으면 0. 프로그램이 끝나면 저절로 풀린다."""
+    handle = kernel32.CreateMutexW(None, False, f"Local\\{name}")
+    if handle and ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        kernel32.CloseHandle(handle)
+        return 0
+    return handle or 0
+
+
+def unclaim(handle: int) -> None:
+    kernel32.CloseHandle(handle)
 
 
 # ---------------------------------------------------------------- 입력 주입

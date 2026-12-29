@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -13,6 +14,13 @@ HOME = Path(os.environ.get("LIVEPILOT_HOME", Path(__file__).resolve().parent.par
 LOG_DIR = HOME / "logs"
 HIDDEN = HOME / "hidden.json"  # 사용자가 모델에게 보여 주지 않기로 한 프로그램
 SAVED = HOME / "settings.json"  # 패널에서 고른 모델, 계정, 속도, 지침
+
+
+def version() -> str:
+    try:
+        return tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    except (OSError, KeyError, ValueError):
+        return "0"
 
 
 def load_hidden() -> set[str]:

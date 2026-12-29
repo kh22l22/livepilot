@@ -26,6 +26,18 @@ ENGLISH = {
     "고를 수 있는 음성 인식기 보기": "list the speech recognizers you can choose",
     "실행 환경 점검": "check that everything needed is ready",
     "{}는 구독으로 쓸 수 없습니다. --account api로 쓰세요.": "{} can't be used with a subscription. Use --account api.",
+    "Claude Code나 Codex에서 LivePilot을 부를 수 있게 등록 (MCP)": "let Claude Code or Codex call LivePilot (MCP)",
+    "{}를 찾지 못했습니다. 설치한 뒤 다시 하거나, 이 명령을 직접 실행하세요:":
+        "{} was not found. Install it and try again, or run this command yourself:",
+    "{}에 등록했습니다. 새 대화를 열고 \"livepilot으로 메모장 열어 줘\"처럼 시켜 보세요.":
+        "Added to {}. Start a new conversation and try something like \"open Notepad with livepilot\".",
+    "{}에서 다시 조작하려고 합니다. 계속할까요?": "{} wants to operate this PC again. Continue?",
+    "{} · 이 PC를 조작 중": "{} · operating this PC",
+    "{} · 멈춤": "{} · stopped",
+    "정지": "Stop",
+    "정지: Esc 두 번": "Stop: Esc twice",
+    "다음 동작을 기다리는 중": "Waiting for the next action",
+    "다시 조작하려고 하면 먼저 묻습니다.": "You will be asked before it goes on.",
     "로그인이 끝나지 않았습니다.": "Sign-in was not completed.",
     "브라우저에서 로그인을 마쳐 주세요.": "Please finish signing in in your browser.",
     "{} 구독({})에 로그인했습니다.": "Signed in to your {} subscription ({}).",
