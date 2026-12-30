@@ -49,11 +49,10 @@ python -m venv .venv
 
 `LivePilot.cmd` をダブルクリックすると、画面の上に入力バーが出ます。入力バーを右クリックし、`Connections`(接続設定)で使うモデルをつないでから、してほしいことを入力します。一緒に開くコマンド画面では LivePilot が動いています。閉じずに最小化してください。
 
-**声で使うには**、音声用のパッケージを入れて言語を設定します(初期設定は韓国語です)。そのあと PowerShell を開き直し、LivePilot を起動してマイクのボタンを押します。
+**声で使うには**、音声用のパッケージを入れ、LivePilot を起動し直してマイクのボタンを押します。Windows の表示言語で聞き取ります。
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-voice.txt
-setx LIVEPILOT_VOICE_LANGUAGE ja
 ```
 
 ## モデルを選ぶ

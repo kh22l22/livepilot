@@ -11,7 +11,7 @@ import pytest
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 
 import livepilot.api  # noqa: F401  처음 불러오는 데 몇 초씩 걸리므로, 시간을 재기 전에 불러 둔다
-from livepilot import config, guard, kinds, scribes, win, words  # noqa: E402
+from livepilot import config, guard, kinds, scribes, voice, win, words  # noqa: E402
 from livepilot.agent import Agent  # noqa: E402
 from livepilot.screen import Frame, jpeg_block  # noqa: E402
 
@@ -42,6 +42,7 @@ def in_korean(monkeypatch):
     """시험은 Windows의 언어와 상관없이 한국어 화면으로 한다. 시험이 바꾼 언어도 되돌린다."""
     monkeypatch.setattr(words, "_now", "ko")
     monkeypatch.setattr(words, "_of_windows", lambda: "ko")
+    monkeypatch.setattr(voice, "LANGUAGE", "ko")
 
 
 @pytest.fixture(autouse=True)

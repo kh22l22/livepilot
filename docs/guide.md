@@ -122,7 +122,7 @@ $link.Save()
 
 `내 지침`에는 늘 지켜 줬으면 하는 것을 적어 둡니다("파일은 항상 '작업' 폴더에 저장해 줘"). 고른 모델과 음성 인식기, 속도, 지침, 언어는 다음에 열어도 그대로입니다. `Ctrl+Alt+P`를 다른 앱이 쓰고 있으면 비어 있는 단축키를 대신 쓰고, 일하는 동안 일시정지 단추에 마우스를 올리면 이름이 나옵니다.
 
-**언어.** 메뉴와 안내는 Windows가 한국어면 한국어로, 아니면 영어로 나옵니다. 메뉴의 `언어 (Language)`나 `--language ko`, `--language en`으로 바꿉니다. 할 일은 어느 언어로 적어도 됩니다. 말로 할 때의 언어는 따로 정하며, 처음에는 한국어입니다. 바꾸려면 `setx LIVEPILOT_VOICE_LANGUAGE en`처럼 실행하고 PowerShell을 새로 열어 LivePilot을 켭니다.
+**언어.** 메뉴와 안내는 Windows가 한국어면 한국어로, 아니면 영어로 나옵니다. 메뉴의 `언어 (Language)`나 `--language ko`, `--language en`으로 바꿉니다. 할 일은 어느 언어로 적어도 됩니다. 말로 할 때의 언어는 메뉴 언어와 상관없이 Windows의 표시 언어를 따르고, 음성 인식 모델이 모르는 언어면 영어로 듣습니다. 다른 언어로 말하려면 `setx LIVEPILOT_VOICE_LANGUAGE en`처럼 실행하고 PowerShell을 새로 열어 LivePilot을 켭니다.
 
 자주 쓰는 옵션: `--model sonnet`(모델), `--scribe groq`(음성 인식기), `--monitor 1`(다른 모니터), `--speed 0.2`(커서를 천천히), `--budget 1`(1달러마다 계속할지 묻기).
 

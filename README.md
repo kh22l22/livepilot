@@ -47,12 +47,13 @@ python -m venv .venv
 
 Double-click `LivePilot.cmd`, and an input bar appears at the top of the screen. Right-click the bar, open `Connections` to connect a model, then type what you want done. A command window opens too. LivePilot runs in it, so minimise it instead of closing it.
 
-**To use your voice**, install the voice packages and set the language, because it listens for Korean by default. Then open a new PowerShell window, start LivePilot and press the microphone button.
+**To use your voice**, install the voice packages, start LivePilot again and press the microphone button.
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-voice.txt
-setx LIVEPILOT_VOICE_LANGUAGE en
 ```
+
+It listens for the language Windows is in. To speak another one, see [Voice input](docs/guide.en.md#voice-input).
 
 Menus are in Korean on Korean Windows and in English otherwise. You can switch under `Language` in the menu. Stuck? See [Installing](docs/guide.en.md#installing).
 

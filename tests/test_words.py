@@ -1,10 +1,13 @@
 """메뉴와 안내를 다른 언어로 보이기."""
 
 import ast
+import os
 import re
 import string
+import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -90,6 +93,24 @@ def test_language_follows_windows_until_one_is_chosen(monkeypatch):
     assert words.t("허용") == "허용"
     words.use("클링온")  # 손으로 고친 설정이 엉뚱해도 켜져야 한다
     assert words.now() == "en"
+
+
+@pytest.mark.parametrize("number, language", [
+    (0x412, "ko"), (0x409, "en"), (0x809, "en"), (0x411, "ja"), (0x804, "zh"), (0x404, "zh"), (0x40C, "fr"), (0x416, "pt"),
+    (0x414, "no"), (0x464, "tl"), (0x483, "en"), (0xFFFF, "en")])  # 끝의 둘은 Whisper가 모르는 말(코르시카어)과 없는 번호
+def test_voice_listens_in_the_language_of_windows(monkeypatch, number, language):
+    kernel = SimpleNamespace(GetUserDefaultUILanguage=lambda: number)
+    monkeypatch.setattr(words, "ctypes", SimpleNamespace(windll=SimpleNamespace(kernel32=kernel)))
+    assert words.spoken() == language
+
+
+@pytest.mark.parametrize("chosen, heard", [("ja", "ja"), ("", None), (None, None)])
+def test_a_chosen_voice_language_comes_first(chosen, heard):
+    env = {name: value for name, value in os.environ.items() if name != "LIVEPILOT_VOICE_LANGUAGE"}
+    env |= {} if chosen is None else {"LIVEPILOT_VOICE_LANGUAGE": chosen}
+    said = subprocess.run([sys.executable, "-c", "from livepilot import voice; print(voice.LANGUAGE)"], cwd=HOME, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    assert said == (heard or words.spoken())
 
 
 def test_values_go_in_as_they_are():

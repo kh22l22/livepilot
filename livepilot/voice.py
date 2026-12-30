@@ -21,7 +21,7 @@ from collections.abc import Callable
 import numpy as np
 
 from .guard import RISKY
-from .words import t
+from .words import spoken, t
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ RATE = 16_000
 BLOCK = RATE * 30 // 1000  # 30 ms
 MODEL = os.environ.get("LIVEPILOT_WHISPER", "small")
 BIG = "large-v3-turbo"  # NVIDIA 그래픽카드가 있고 미리 받아 두었을 때만 쓰는 더 정확한 모델
-LANGUAGE = os.environ.get("LIVEPILOT_VOICE_LANGUAGE", "ko")
+LANGUAGE = os.environ.get("LIVEPILOT_VOICE_LANGUAGE") or spoken()
 LANES = max(1, min(3, (os.cpu_count() or 4) // 8))  # 긴 소리를 나눠 동시에 받아쓰는 수
 EVERY = 0.25  # 말하는 동안 이 간격(초)으로 그때까지의 말을 받아써 본다
 REST = 0.2  # 지시가 끝난 것으로 보이면 이만큼(초)만 쉬어도 보낸다

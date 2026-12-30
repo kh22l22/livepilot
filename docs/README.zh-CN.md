@@ -49,11 +49,10 @@ python -m venv .venv
 
 双击 `LivePilot.cmd`,屏幕上方会出现输入栏。右键点击输入栏,在 `Connections`(连接设置)里连接要用的模型,然后输入想做的事。同时打开的命令窗口是 LivePilot 运行的地方,请最小化,不要关闭。
 
-**想用语音**,请安装语音组件并设置语言(默认是韩语)。之后重新打开 PowerShell,启动 LivePilot,再点麦克风按钮。
+**想用语音**,请安装语音组件,重新启动 LivePilot,再点麦克风按钮。它按 Windows 的显示语言识别语音。
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-voice.txt
-setx LIVEPILOT_VOICE_LANGUAGE zh
 ```
 
 ## 选择模型

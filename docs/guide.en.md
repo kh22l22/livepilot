@@ -155,7 +155,7 @@ ollama pull gemma4
 .venv\Scripts\python -m pip install -r requirements-voice.txt
 ```
 
-Speech recognition listens for Korean unless you set another language. For English, run this once, then open a new PowerShell window and start LivePilot again.
+Speech recognition listens for the display language of Windows, or for English if the speech model doesn't know that language. The menu language doesn't change this. To speak another language, run this once with its code (`en`, `ko`, `ja`, `zh`, `fr` and so on), then open a new PowerShell window and start LivePilot again.
 
 ```powershell
 setx LIVEPILOT_VOICE_LANGUAGE en
