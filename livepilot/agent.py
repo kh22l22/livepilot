@@ -93,6 +93,7 @@ class Agent:
     # ------------------------------------------------------------ 밖에서 부르는 것
 
     def start(self) -> "Agent":
+        self.screen.rest(True)
         self._runner.start()
         self.watcher.start()
         self._post(self._on_account, self.account)
@@ -241,6 +242,7 @@ class Agent:
 
     def _set(self, state: str, **data) -> None:
         self.state = state
+        self.screen.rest(state == "idle")
         self.emit("state", state=state, **data)
 
     # ------------------------------------------------------------ 작업 하나

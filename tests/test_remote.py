@@ -228,8 +228,9 @@ def test_the_small_window_shows_asks_and_goes_away(desk, monkeypatch, tmp_path):
                                                       "slider": lambda self, x, y: None})()
             waiting = call(agent, ("left_click", {"coordinate": [5, 500]}))
             until(lambda: agent.state == "asking")
-            time.sleep(0.3)
-            seen["bar"] = agent.body.dodge.__self__.rect
+            bar = agent.body.dodge.__self__
+            until(lambda: bar.rect[3] > bar.rect[1])
+            seen["bar"] = bar.rect
             agent.answer("허용")
             seen["first"] = waiting.result(5)
             agent.stop()

@@ -55,10 +55,25 @@ class Menu(list[Item]):
 
 
 class Level:
-    """메뉴 창 하나."""
+    """메뉴 창 하나. 창을 만드는 데 시간이 걸리므로 닫아도 버리지 않고 화면 밖에 두었다가 다른 메뉴로 다시 채운다."""
 
-    def __init__(self, popup: Popup, menu: Menu):
-        self.popup, self.menu, self.lit = popup, menu, -1
+    def __init__(self, popup: Popup):
+        self.popup, self.menu, self.lit, self.tops = popup, Menu(), -1, [0]
+        self.front = tk.Toplevel(popup.root)
+        self.front.title("LivePilot 메뉴")
+        self.glass = glass.Glass(popup.root, self.front, ROUND, popup.scale, popup.hidden)
+        self.glass.pictures = popup.pictures
+        self.canvas = tk.Canvas(self.front, bg=BACK, highlightthickness=0, bd=0, cursor="hand2", yscrollincrement=1)
+        self.canvas.pack(fill="x", pady=popup.px(EDGE) - glass.RIM)
+        for event, act in (("<Motion>", self._moved), ("<Leave>", self._left), ("<ButtonRelease-1>", self._clicked)):
+            self.canvas.bind(event, act)
+        self.front.bind("<MouseWheel>", lambda event: self.roll(-event.delta * popup.px(ROW) // 120 * 2))
+        for key, press in popup.keys.items():
+            self.front.bind(f"<{key}>", lambda _event, press=press: press())
+
+    def fill(self, menu: Menu) -> None:
+        """이 메뉴의 글과 그림을 채우고 크기를 정한다."""
+        popup, self.menu, self.lit = self.popup, menu, -1
         px, words, small, icons = popup.px, popup.font(FONT, 10), popup.font(FONT, 9), (popup.icons, 11)
         left = px(38 if any(item.icon or item.on for item in menu) else 14)
         right = px(34 if any(item.menu for item in menu) else 16)
@@ -73,15 +88,10 @@ class Level:
         rim = px(EDGE)
         self.height = min(self.tops[-1] + 2 * rim, popup.area[3] - 2 * px(EDGE))  # 화면보다 길면 굴려서 본다
 
-        self.front = tk.Toplevel(popup.root)
-        self.front.title("LivePilot 메뉴")
-        self.glass = glass.Glass(popup.root, self.front, ROUND, popup.scale, popup.hidden)
-        self.glass.pictures = popup.pictures
-        inner = self.width - 2 * glass.RIM
-        self.canvas = canvas = tk.Canvas(self.front, bg=BACK, highlightthickness=0, bd=0, cursor="hand2", yscrollincrement=1,
-                                         width=inner, height=self.height - 2 * rim,
-                                         scrollregion=(0, 0, inner, self.tops[-1]))
-        canvas.pack(fill="x", pady=rim - glass.RIM)
+        inner, canvas = self.width - 2 * glass.RIM, self.canvas
+        canvas.delete("all")
+        canvas.configure(width=inner, height=self.height - 2 * rim, scrollregion=(0, 0, inner, self.tops[-1]))
+        canvas.yview_moveto(0)
         self.glow = canvas.create_image(rim - glass.RIM, 0, anchor="nw", state="hidden",
                                         image=popup.patch(self.width - 2 * rim, px(ROW)))
         shift = glass.RIM  # 앞 창은 테두리만큼 안쪽에 있다
@@ -105,9 +115,6 @@ class Level:
                 canvas.create_text(self.width - px(19) - shift, middle, text=MORE, font=(popup.icons, 8), fill=MUTED)
         self.thumb = canvas.create_rectangle(0, 0, 0, 0, fill="#565a63", width=0)
         self._show_thumb()
-        for event, act in (("<Motion>", self._moved), ("<Leave>", self._left), ("<ButtonRelease-1>", self._clicked)):
-            canvas.bind(event, act)
-        self.front.bind("<MouseWheel>", lambda event: self.roll(-event.delta * px(ROW) // 120 * 2))
 
     def _at(self, y: int) -> int:
         """이 높이에 있는, 고를 수 있는 것의 차례. 없으면 -1."""
@@ -156,6 +163,12 @@ class Level:
             self.canvas.coords(self.thumb, right - self.popup.px(4), start, right - self.popup.px(1), start + view * view / whole)
 
     def close(self) -> None:
+        self.glass.hide()
+        if win.foreground() == self.glass.hwnd:  # 화면 밖의 창이 글쇠를 받고 있으면 안 된다. 감추면 Windows가 다른 창에 넘긴다
+            win.set_shown(self.glass.hwnd, False)
+            win.set_shown(self.glass.hwnd, True)
+
+    def destroy(self) -> None:
         self.glass.release()
         self.front.destroy()
         self.glass.sheet.window.destroy()
@@ -167,6 +180,10 @@ class Popup:
     def __init__(self, root: tk.Tk, scale: float, area: tuple[int, int, int, int], icons: str, hidden: bool = True):
         self.root, self.scale, self.area, self.icons, self.hidden = root, scale, area, icons, hidden
         self.levels: list[Level] = []
+        self._spare: list[Level] = []  # 닫아 둔 메뉴 창들
+        self.keys = {"Down": lambda: self.levels and self.levels[-1].step(1), "Up": lambda: self.levels and self.levels[-1].step(-1),
+                     "Right": lambda: self._enter(False), "Return": lambda: self._enter(True),
+                     "Left": lambda: len(self.levels) > 1 and self._trim(len(self.levels) - 1), "Escape": self.close}
         self._made: dict = {}  # 그림과 글꼴. 다른 스레드에서 치워지면 tkinter가 멈출 수 있어 끝까지 둔다
         self.pictures: dict = {}  # 같은 크기의 메뉴를 다시 열 때 그림자까지 새로 그리지 않는다
         self._later, self._before, self._armed = "", 0, False
@@ -207,13 +224,34 @@ class Popup:
         self._before, self._armed = win.foreground(), False
         level = self._add(menu, lambda width: x - width if right else x, y)
         level.front.focus_force()
-        for key, act in (("Down", lambda: self.levels[-1].step(1)), ("Up", lambda: self.levels[-1].step(-1)),
-                         ("Right", lambda: self._enter(False)), ("Return", lambda: self._enter(True)),
-                         ("Left", lambda: len(self.levels) > 1 and self._trim(len(self.levels) - 1)), ("Escape", self.close)):
-            level.front.bind(f"<{key}>", lambda _event, act=act: act())
+
+    def prepare(self, menus: list[Menu]) -> None:
+        """한가할 때 창과 그림자를 미리 만들어 둔다. 입력줄이 멈칫하지 않게 한 번에 하나씩 한다."""
+        if len(self.levels) + len(self._spare) < 2:
+            self._spare.append(Level(self))
+        elif menus:
+            level = self._take(menus[0])
+            level.glass.place(0, 0, level.width, level.height)  # 아직 감춰져 있어 화면 밖에 놓인다
+            level.glass._picture()
+            self._spare.append(level)
+            menus = menus[1:]
+        else:
+            return
+        self.root.after(50, self.prepare, menus)
+
+    def release(self) -> None:
+        """끝낼 때 창을 모두 없앤다."""
+        self.close()
+        while self._spare:
+            self._spare.pop().destroy()
+
+    def _take(self, menu: Menu) -> Level:
+        level = self._spare.pop() if self._spare else Level(self)
+        level.fill(menu)
+        return level
 
     def _add(self, menu: Menu, x: Callable[[int], int], y: int) -> Level:
-        level = Level(self, menu)
+        level = self._take(menu)
         left, top, width, height = self.area
         edge = self.px(EDGE)
         level.glass.place(min(max(x(level.width), left + edge), left + width - level.width - edge),
@@ -234,7 +272,8 @@ class Popup:
         """앞의 `count`개만 남기고 닫는다."""
         self._wait()
         while len(self.levels) > count:
-            self.levels.pop().close()
+            self._spare.append(self.levels.pop())
+            self._spare[-1].close()
 
     def _wait(self, act: Callable[[], None] | None = None) -> None:
         if self._later:
@@ -242,6 +281,8 @@ class Popup:
         self._later = self.root.after(WAIT, act) if act else ""
 
     def hover(self, level: Level, number: int) -> None:
+        if level not in self.levels:
+            return  # 방금 닫은 메뉴에 늦게 온 소식이다
         depth = self.levels.index(level)
         opened = next((n for n, item in enumerate(level.menu) if item.menu is self.levels[depth + 1].menu), -1) \
             if depth + 1 < len(self.levels) else -1
@@ -267,6 +308,8 @@ class Popup:
             self._trim(self.levels.index(level) + 1)
 
     def pick(self, level: Level, number: int) -> None:
+        if level not in self.levels:
+            return
         item = level.menu[number]
         if item.menu:
             level.light(number)
@@ -278,6 +321,8 @@ class Popup:
         item.command()
 
     def _enter(self, choose: bool) -> None:
+        if not self.levels:
+            return
         level = self.levels[-1]
         if level.lit >= 0 and (choose or level.menu[level.lit].menu):
             self.pick(level, level.lit)

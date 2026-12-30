@@ -104,6 +104,7 @@ class Panel:
     def run(self) -> None:
         self.entry.focus_force()
         self._prepare_voice()
+        self.root.after(1500, self._prepare_menu)
         self.root.mainloop()
 
     def close(self) -> None:
@@ -113,7 +114,7 @@ class Panel:
             self.voice.close()
         if self.speaker:
             self.speaker.close()
-        self.menu.close()
+        self.menu.release()
         self.root.after_cancel(self._next_pump)
         self.agent.close()
         self.screen.close()
@@ -413,6 +414,13 @@ class Panel:
     def _show_more(self) -> None:
         if time.monotonic() - self._shut < 0.4:
             return  # 열려 있던 메뉴를 닫으려고 누른 것이다
+        self.menu.open(self._main_menu(), self.bar.x + self.bar.width, self.bar.y + self.bar.height + self._px(GAP), right=True)
+
+    def _prepare_menu(self) -> None:
+        menu = self._main_menu()
+        self.menu.prepare([menu, *(item.menu for item in menu if item.menu)])
+
+    def _main_menu(self) -> Menu:
         menu = Menu()
         menu.sub(t("모델"), self._models_menu(), "\ue950", self.agent.tier.label)
         menu.sub(t("음성 인식"), self._scribes_menu(), MIC, config.scribe_label(self.settings.scribe))
@@ -436,7 +444,7 @@ class Panel:
         menu.add(t("기록 접기") if self.full else t("기록 펼치기"), lambda: self.unfold_log(not self.full), "\ue81c")
         menu.line()
         menu.add(t("LivePilot 끄기"), self.close, "\ue7e8", color=BAD)
-        self.menu.open(menu, self.bar.x + self.bar.width, self.bar.y + self.bar.height + self._px(GAP), right=True)
+        return menu
 
     def _show_models(self) -> None:
         self.menu.open(self._models_menu(), *win.cursor())

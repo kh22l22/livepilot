@@ -33,6 +33,9 @@ class Stage(Screen):
         self.image = np.full((1440, 2560, 3), 250, np.uint8)
         self.show()
 
+    def rest(self, on: bool) -> None:
+        """그려 줄 때만 바뀌므로 쉴 것이 없다."""
+
     def show(self) -> None:
         with self._cond:
             self._frame = Frame(self._frame.seq + 1 if self._frame else 1, time.perf_counter(), self.image.copy())

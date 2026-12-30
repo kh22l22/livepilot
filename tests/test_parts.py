@@ -927,3 +927,27 @@ def test_holding_a_button_leaves_little_slack(desk, monkeypatch):
     assert hands.slack == 50
     hands.button("left", up=True)
     assert hands.slack == 240
+
+
+def test_the_screen_is_read_less_while_nothing_is_asked(watch, monkeypatch):
+    """시킨 일이 없으면 드문드문 찍고, 일을 시작하면 쉬는 동안의 옛 화면을 주지 않는다."""
+    from livepilot import screen as eyes
+
+    monkeypatch.setattr(eyes, "LINGER", 0.0)
+    camera, taken = Camera(), []
+    real = camera.grab
+    camera.grab = lambda: (taken.append(time.perf_counter()), real())[1]
+    screen, _ = watch(camera)
+    screen.start()
+    screen.rest(True)
+    time.sleep(0.3)
+    taken.clear()
+    time.sleep(1.2)
+    assert 1 <= len(taken) <= 4
+    camera.image[:] = 9
+    asked = time.perf_counter()
+    screen.rest(False)
+    assert screen.frame.image[0, 0, 0] == 9 and time.perf_counter() - asked < 0.4
+    taken.clear()
+    time.sleep(0.5)
+    assert len(taken) > 8

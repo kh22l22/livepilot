@@ -797,3 +797,22 @@ def test_a_new_window_stays_out_of_sight_until_it_is_in_place(monkeypatch):
         made.release()
     finally:
         root.destroy()
+
+
+def test_menu_windows_are_used_again(panel):
+    """메뉴를 열 때마다 창을 새로 만들면 느리다. 닫은 창은 화면 밖에 두었다가 다시 쓴다."""
+    popup = panel.menu
+    panel._prepare_menu()
+    until(panel, lambda: len(popup._spare) == 2 and len(popup.pictures) >= 5)
+    ready = set(popup._spare)
+    for _ in range(2):
+        panel._show_more()
+        popup._spread(popup.levels[0], 0)
+        used = popup.levels[:]
+        assert set(used) == ready and all(level.glass.shown for level in used)
+        assert used[0].menu[-1].label == "LivePilot 끄기" and used[1].menu[0].label == "Claude"
+        popup.close()
+        assert not popup.levels and not any(level.glass.shown for level in used)
+        popup.hover(used[0], 0)  # 닫힌 뒤에 늦게 온 소식
+        popup.pick(used[0], 0)
+        assert not popup.levels

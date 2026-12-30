@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 
 THUMB = (320, 180)
 STUCK = 3.0  # 화면을 이만큼(초) 읽지 못했으면 캡처가 멈춘 것으로 본다
+REST = 0.5  # 시킨 일이 없는 동안에는 이만큼(초)에 한 번만 찍는다
+LINGER = 15.0  # 일이 끝나고 이만큼(초) 지나야 쉰다. 곧 이어서 시킬 때 방금까지의 화면 움직임을 알아야 한다
 PATIENCE = 5.0  # 되살아나기를 이만큼(초) 기다려 보고, 안 되면 다른 방식으로 다시 이만큼 기다린다
 
 
@@ -51,6 +53,8 @@ class Screen:
     _cover: np.ndarray | None = None
     _past: deque | None = None  # 조금 전의 화면들 (시각, 줄인 그림)
     _alive = float("inf")  # 화면을 마지막으로 읽은 때. 바뀐 것이 없었어도 센다
+    _woke = _seen = 0.0  # 쉬다가 깨어난 때와, 마지막으로 읽은 화면을 읽기 시작한 때
+    _rest_from = float("inf")
     _device = ""  # 보고 있는 모니터의 장치 이름
 
     def __init__(self, monitor: int | None = None, fps: int = 60):
@@ -65,6 +69,8 @@ class Screen:
         self._raw: np.ndarray | None = None  # 가리기 전의 마지막 화면. 밖으로 내보내지 않는다
         self._recover = threading.Event()
         self._stop = threading.Event()
+        self._busy = threading.Event()  # 꺼져 있으면 쉬엄쉬엄 찍는다
+        self._busy.set()
         self._thread = threading.Thread(target=self._loop, args=(self._camera,), name="screen", daemon=True)
 
     # ------------------------------------------------------------ 캡처
@@ -108,8 +114,27 @@ class Screen:
                     raise RuntimeError(t("화면을 캡처하지 못했습니다. 화면이 잠겨 있는지 확인하세요."))
         return self
 
+    def rest(self, on: bool) -> None:
+        """시킨 일이 없는 동안 PC에 짐이 되지 않게 드문드문 찍는다. 깨어나면 `frame`은 새로 찍은 화면부터 준다."""
+        now = time.perf_counter()
+        if on:
+            self._rest_from = now + LINGER
+            self._busy.clear()
+        else:
+            if now > self._rest_from:
+                self._woke = now
+            self._rest_from = float("inf")
+            self._busy.set()
+
+    def _breathe(self, seconds: float) -> None:
+        if time.perf_counter() > self._rest_from:
+            self._busy.wait(REST)
+        else:
+            time.sleep(seconds)
+
     def close(self) -> None:
         self._stop.set()
+        self._busy.set()
         self._thread.join(timeout=2)
         if self._camera is not None and self._thread.name == "screen":  # 갇힌 캡처는 건드리면 이쪽도 갇힌다
             self._camera.release()
@@ -173,13 +198,13 @@ class Screen:
                     camera = self._reopen(camera)
                 time.sleep(0.2)
                 continue
-            if image is None:
-                self._alive = time.perf_counter()
-                time.sleep(0.002)
-                continue
-            self._publish(image, started)
+            if image is not None:
+                self._publish(image, started)
             self._alive = time.perf_counter()
-            time.sleep(max(0.0, 1 / self.fps - (time.perf_counter() - started)))
+            with self._cond:
+                self._seen = started
+                self._cond.notify_all()
+            self._breathe(0.002 if image is None else max(0.0, 1 / self.fps - (time.perf_counter() - started)))
 
     def hide(self, apps: set[str]) -> None:
         """이 프로그램들의 창을 모델이 보지 못하게 한다."""
@@ -232,6 +257,9 @@ class Screen:
     @property
     def frame(self) -> Frame:
         assert self._frame is not None, t("start()를 먼저 부르세요.")
+        if self._seen < self._woke:  # 쉬는 동안 찍은 옛 화면이다. 캡처가 갇혔을 때는 `_awake`가 맡는다
+            with self._cond:
+                self._cond.wait_for(lambda: self._seen >= self._woke, 1.0)
         return self._frame
 
     def next_frame(self, after: int, timeout: float) -> Frame | None:

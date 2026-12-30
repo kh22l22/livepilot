@@ -131,6 +131,9 @@ class StillScreen:
     def __init__(self) -> None:
         self.frame = Frame(1, 0.0, np.zeros((1440, 2560, 3), np.uint8))
 
+    def rest(self, on):
+        self.resting = on
+
     def changes(self, start, end):
         return 0
 
