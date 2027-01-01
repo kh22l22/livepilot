@@ -41,6 +41,7 @@ TRASH = re.compile(r"휴지통|recycle bin", re.IGNORECASE)
 # UI Automation 컨트롤 종류: 누르면 무언가 실행되는 것들
 _ACTIONABLE = {50000: "버튼", 50005: "링크", 50011: "메뉴", 50031: "버튼"}
 _SLIDER = 50015
+PATIENCE, BRIEF = 2.0, 0.6  # 창이나 페이지가 막 바뀐 앱은 늦게 답한다. 그만큼(초) 기다려도 답이 없던 앱은 다시 답할 때까지 잠깐만 기다린다
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class Inspector:
 
     def __init__(self) -> None:
         self._jobs: queue.Queue = queue.Queue()
+        self._mute: set[str] = set()  # 끝까지 기다려도 답이 없던 앱
         self._range = None  # 마지막으로 찾은 슬라이더. 그 스레드에서만 쓴다
         ready: queue.Queue = queue.Queue()
         threading.Thread(target=self._loop, args=(ready,), name="uia", daemon=True).start()
@@ -102,29 +104,33 @@ class Inspector:
             return
         ready.put(None)
         while True:
-            read, reply, tries = self._jobs.get()
+            read, reply, tries, end = self._jobs.get()
+            if time.perf_counter() > end:  # 묻던 쪽이 이미 떠났다. 밀린 것을 마저 하면 다음 확인까지 늦어진다
+                continue
             try:
                 reply.put(read(automation, walker, uia))
             except Exception as error:
                 # 앱이 마침 입력을 처리하는 중이면 잠깐 거절될 수 있다. 다시 해도 안 되면 '확인 못 함'으로 남긴다.
                 log.info("요소 정보를 읽지 못했습니다: %s", error)
-                if tries < 3:
+                if tries > 1 and time.perf_counter() + 0.02 < end:
                     time.sleep(0.02)
-                    self._jobs.put((read, reply, tries + 1))
+                    self._jobs.put((read, reply, tries - 1, end))
                 else:
                     reply.put(None)
 
-    def _ask(self, read: Callable, timeout: float):
+    def _ask(self, read: Callable, timeout: float, tries: float = 3):
         reply: queue.Queue = queue.Queue()
-        self._jobs.put((read, reply, 1))
+        self._jobs.put((read, reply, tries, time.perf_counter() + timeout))
         try:
             return reply.get(timeout=timeout)
         except queue.Empty:
             return None
 
-    def _look(self, point: tuple[int, int] | None, hwnd: int, timeout: float) -> Target:
+    def _look(self, point: tuple[int, int] | None, hwnd: int, timeout: float | None) -> Target:
         app, title = win.app_of(hwnd), win.window_title(hwnd)
-        found = self._ask(lambda automation, walker, uia: _element(automation, walker, uia, point), timeout)
+        timeout = timeout or (BRIEF if app in self._mute else PATIENCE)
+        found = self._ask(lambda automation, walker, uia: _element(automation, walker, uia, point), timeout, float("inf"))
+        (self._mute.discard if found else self._mute.add)(app)
         return Target(*found, app, title) if found else Target(app=app, title=title, unknown=True)
 
     def slider(self, x: int, y: int, timeout: float = 0.6) -> Slider | None:
@@ -143,10 +149,10 @@ class Inspector:
         found = self._ask(read, timeout)
         return Slider(*found, lambda: self._ask(lambda *_: self._range.CurrentValue, 0.2)) if found else None
 
-    def at(self, x: int, y: int, timeout: float = 0.6) -> Target:
+    def at(self, x: int, y: int, timeout: float | None = None) -> Target:
         return self._look((x, y), win.window_at(x, y), timeout)
 
-    def focused(self, timeout: float = 0.6) -> Target:
+    def focused(self, timeout: float | None = None) -> Target:
         return self._look(None, win.foreground(), timeout)
 
 

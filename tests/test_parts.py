@@ -99,6 +99,48 @@ def test_unchecked_target_is_never_assumed_safe():
     assert guard.judge_click(slow).action == guard.judge_keyboard(slow, text="x").action == "ask"
 
 
+@pytest.fixture
+def busy(monkeypatch):
+    """앱이 답하는 방식을 바꿔 끼울 수 있는 안전 확인. 진짜 창은 읽지 않는다."""
+    monkeypatch.setattr(win, "app_of", lambda hwnd: "busy.exe")
+    monkeypatch.setattr(win, "window_title", lambda hwnd: "")
+    inspector = guard.Inspector()
+
+    def answers(how) -> guard.Inspector:
+        monkeypatch.setattr(guard, "_element", lambda *_: how() or ("삭제", 50000, False))
+        return inspector
+
+    return answers
+
+
+def test_a_busy_app_is_waited_for_before_asking(busy):
+    target = busy(lambda: time.sleep(1.0)).at(1, 1)  # 페이지가 막 열려 늦게 답한다
+    assert not target.unknown and guard.judge_click(target).key == "click:busy.exe:삭제"  # 기다려서 본 것도 똑같이 가린다
+    until = time.perf_counter() + 0.8
+
+    def refuse() -> None:
+        if time.perf_counter() < until:
+            raise OSError("application is busy")
+
+    assert not busy(refuse).focused().unknown
+
+
+def test_an_app_that_never_answers_is_asked_about_and_then_waited_for_briefly(busy, monkeypatch):
+    monkeypatch.setattr(guard, "PATIENCE", 0.5)
+    monkeypatch.setattr(guard, "BRIEF", 0.1)
+
+    def took(inspector) -> tuple[bool, float]:
+        started = time.perf_counter()
+        return inspector.at(1, 1).unknown, time.perf_counter() - started
+
+    def refuse() -> None:
+        raise OSError("application is busy")
+
+    first, later = took(busy(refuse)), took(busy(refuse))
+    assert first[0] and first[1] >= 0.45 and later[0] and later[1] < 0.4
+    assert not busy(lambda: None).at(1, 1).unknown and not busy(lambda: time.sleep(0.3)).at(1, 1).unknown  # 답하면 다시 넉넉히
+
+
 def test_inspector_works_when_it_is_the_first_to_use_com():
     """COM을 처음 쓰는 스레드가 안전 확인 스레드여도 살아 있어야 한다."""
     code = ("import sys; sys.path.insert(0, r'%s'); from livepilot import guard; "
@@ -765,7 +807,8 @@ def test_a_hidden_store_app_is_known_by_its_own_name(monkeypatch):
     monkeypatch.setattr(win, "app_of", lambda hwnd: "kakaotalk_store.exe")
     monkeypatch.setattr(win, "window_title", lambda hwnd: "비밀 대화")
     inspector = guard.Inspector.__new__(guard.Inspector)
-    inspector._ask = lambda read, timeout: ("입력", 50004, False)
+    inspector._mute = set()
+    inspector._ask = lambda read, timeout, tries: ("입력", 50004, False)
     assert inspector.focused().app == inspector.at(1, 1).app == "kakaotalk_store.exe"
 
 
