@@ -625,6 +625,12 @@ def test_every_scribe_is_on_the_menu(panel, no_scribe_keys):
     told["Deepgram Nova-3"].command()  # 키가 없으면 고르지 않고 넣는 곳을 연다
     assert isinstance(panel.dialog, dialogs.Hearing) and panel.settings.scribe == "groq:whisper-large-v3"
     assert using(panel) == ["Groq Whisper large-v3"]
+    assert names.index("Cohere Transcribe 2 Nano") < names.index("다른 곳에서 (소리가 그곳으로 나감)")
+    told["Cohere Transcribe 2 Nano"].command()
+    assert config.load()["scribe"] == "nano" and using(panel) == ["Cohere Transcribe 2 Nano"]
+    assert "이 PC Cohere Transcribe 2 Nano. 소리는 이 PC에서만" in shown(panel)
+    told["TinyASR"].command()
+    assert config.load()["scribe"] == "tiny" and using(panel) == ["TinyASR"]
 
 
 def test_a_scribe_is_used_once_all_it_needs_is_written(panel, no_scribe_keys):

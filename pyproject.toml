@@ -28,6 +28,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["livepilot"]
 
+[tool.setuptools.package-data]
+livepilot = ["engine/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # UI Automation이 안에서 처리하고 넘어가는 예외까지 치명적 오류처럼 찍으므로 끈다.

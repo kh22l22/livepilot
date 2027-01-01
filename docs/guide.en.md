@@ -181,11 +181,13 @@ With an NVIDIA graphics card you can use a more accurate model. These two lines 
 
 ### Choosing a speech recognizer
 
-Choose one under `Speech recognition` in the menu. If it needs a key or an address, enter it under `Speech settings`, and LivePilot switches to it at once and keeps listening if it was. On the command line, use `--scribe name`. `LivePilot.cmd scribes` lists the names. If you don't use Whisper on this PC, installing only `sounddevice` is enough for the microphone. With the full installation above, though, sounds that aren't speech, such as typing, are filtered out on this PC and not sent.
+Choose one under `Speech recognition` in the menu. If it needs a key or an address, enter it under `Speech settings`, and LivePilot switches to it at once and keeps listening if it was. On the command line, use `--scribe name`. `LivePilot.cmd scribes` lists the names. If you don't transcribe on this PC, installing only `sounddevice` is enough for the microphone. With the full installation above, though, sounds that aren't speech, such as typing, are filtered out on this PC and not sent.
 
 | `--scribe` | Speech recognizer | What to enter (environment variable) |
 | --- | --- | --- |
 | `whisper` | Whisper on this PC. Automatic, or `whisper:small` (about 0.5 GB), `whisper:medium` (about 1.5 GB), `whisper:large-v3-turbo` (about 1.6 GB) | Nothing. A model is downloaded the first time you choose it |
+| `nano` | [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) on this PC (Apache 2.0). Fast even without a graphics card. 14 languages, including English, Korean, Japanese and Chinese | Nothing. About 0.5 GB is downloaded the first time you turn it on |
+| `tiny` | [TinyASR](https://github.com/dkaraush/tinyasr) on this PC (Apache 2.0). Transcribes while you are still talking, even without a graphics card. Each language has its own small model | Nothing. About 40 MB is downloaded the first time you turn it on |
 | `openai` | GPT Transcribe. $0.0045 per minute | Same as the ChatGPT key under Connections (`OPENAI_API_KEY`) |
 | `gemini` | Gemini Transcribe 1 | Same as the Gemini key under Connections (`GEMINI_API_KEY`) |
 | `groq` | Whisper large-v3-turbo at $0.04 per hour, `groq:whisper-large-v3` at $0.111. Short phrases count as 10 seconds | Key (`GROQ_API_KEY`) |
@@ -198,12 +200,14 @@ Choose one under `Speech recognition` in the menu. If it needs a key or an addre
 | `rtzr` | ReturnZero Sommers, `rtzr:whisper`. Results have to be asked for again, which takes a few seconds more | Client ID and Secret (`RTZR_CLIENT_ID`, `RTZR_CLIENT_SECRET`) |
 | `server` | Your own server. Any server that transcribes the way OpenAI does (`/audio/transcriptions`) | Address, model name, and key if it has one (`SCRIBE_SERVER_KEY`) |
 
-- **Where the sound goes**: with anything but `whisper`, the sound of what you say into the microphone goes to that company and is billed to your account there. For prices not listed, see the company's price list (the prices above were checked on December 25, 2026).
-- **Differences**: other services receive your speech piece by piece, after a pause of about half a second. They don't start while you are still talking, as Whisper on a graphics card can. "Stop" is also understood only once the reply comes back, so in a hurry `Esc` twice is the sure way. If something can't be transcribed, a card tells you why and it keeps listening.
+- **Where the sound goes**: with anything but `whisper`, `nano` and `tiny`, the sound of what you say into the microphone goes to that company and is billed to your account there. For prices not listed, see the company's price list (the prices above were checked on December 25, 2026).
+- **Differences**: other services receive your speech piece by piece, after a pause of about half a second. They don't start while you are still talking, as Whisper on a graphics card and TinyASR can. "Stop" is also understood only once the reply comes back, so in a hurry `Esc` twice is the sure way. If something can't be transcribed, a card tells you why and it keeps listening.
+- **Nano's speed and limits**: on a laptop (i7-1065G7, CPU only), four synthetic Korean sentences usually took 0.5 seconds each, against 4.2 seconds for Whisper small at the same time. It transcribes only after you finish speaking, and with noise mixed in it heard "stop" (in Korean) as something else. In a noisy place, stop with `Esc` twice. If you already had voice input installed, install `requirements-voice.txt` once more.
+- **TinyASR's speed and limits**: on the same laptop it understood a synthetic Korean "stop" and stopped 0.4 to 0.5 seconds after the word ended. It makes somewhat more mistakes than Nano, and with noise mixed in, "stop" came 2 seconds late or turned into something else. In a noisy place, stop with `Esc` twice. It uses a fair amount of CPU while listening.
 - **Speech in videos**: whatever you choose, analyzing video files and describing playing videos use Whisper on this PC.
 - **A ChatGPT subscription** can't be used for speech recognition. To use `openai`, enter an API key.
 
-Whisper on this PC, your own server, and ElevenLabs (Scribe v3) have been checked with real speech from start to finish. An ElevenLabs key needs its Speech to Text permission turned on. The others follow each company's official documentation and were checked only as far as address and authentication, with fake servers and wrong keys. Accuracy has not been compared.
+Whisper on this PC, your own server, and ElevenLabs (Scribe v3) have been checked with real speech from start to finish. Nano and TinyASR have been checked with synthetic Korean speech only. An ElevenLabs key needs its Speech to Text permission turned on. The others follow each company's official documentation and were checked only as far as address and authentication, with fake servers and wrong keys. The accuracy of the other companies has not been compared.
 
 ### Telling sounds apart
 
@@ -282,7 +286,7 @@ Every action is checked against rules on this PC right before it is carried out,
 
 - **Asks first**: buttons and links with words like send, delete, pay or agree in their names, Enter in messengers and mail, Enter in terminals and the Run window, and deleting files
 - **Never does**: typing into password fields, operating administrator prompts, operating password managers
-- If it can't tell what it is about to click, it doesn't assume it is safe. It asks.
+- If it can't tell within 2 seconds what it is about to click, it doesn't assume it is safe. It asks. This can happen while an app is busy because a window or page has just changed.
 
 These rules read button names in Korean and English only. They can't recognize buttons in apps that don't tell Windows their button names (games, remote screens, some custom interfaces). There, only the model's own judgment to ask is left. **If the screen controls real equipment, always provide a separate emergency stop and speed and range limits on the equipment itself.** LivePilot's stop does not replace a safety device.
 
@@ -368,6 +372,8 @@ A fake server that follows a script stands in for the model, and a fake sign-in 
 | `words.py`, `english.py` | Language of the menus and messages, English translations |
 | `overlay.py`, `voice.py` | Marks on the screen and the agent's cursor, voice input |
 | `scribes.py` | Transcribing the microphone with other companies' recognizers or your own server |
+| `nano.py` | Transcribing with Cohere Transcribe 2 Nano on this PC |
+| `tiny.py`, `engine/` | Transcribing with TinyASR on this PC while you talk, and its engine |
 | `pen.py` | Turning text and drawings into pen strokes |
 | `video.py`, `sound.py` | Choosing scenes from video files, transcribing speech, reading sound |
 | `teller.py`, `ears.py` | Describing a playing video while watching and listening, hearing the PC's sound |

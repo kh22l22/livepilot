@@ -105,6 +105,6 @@ LivePilot runs on Windows only for now. macOS and Linux support is planned, with
 
 ## License
 
-Released under the [MIT License](LICENSE). Packages and models installed alongside it keep their own licenses.
+Released under the [MIT License](LICENSE). Packages and models installed alongside it, and the bundled [TinyASR engine](livepilot/engine) (Apache 2.0), keep their own licenses.
 
 <sub>Claude, ChatGPT, Gemini and other names are trademarks of their owners. LivePilot is not made or endorsed by them.</sub>

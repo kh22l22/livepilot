@@ -150,6 +150,11 @@ class Scribe:
     placed: bool = False  # 사용자가 주소를 적어야 하는가
 
     @property
+    def here(self) -> bool:
+        """이 PC에서 받아쓰는가. 아니면 말한 소리가 밖으로 나간다."""
+        return not self.url and not self.placed
+
+    @property
     def owner(self) -> str:
         return self.keyring or self.name
 
@@ -167,6 +172,8 @@ SCRIBES = {
     for each in (
         Scribe("whisper", "이 PC", {"": "Whisper (알아서 고르기)", "small": "Whisper small", "medium": "Whisper medium",
                                    "large-v3-turbo": "Whisper large-v3-turbo"}),
+        Scribe("nano", "이 PC", {"": "Cohere Transcribe 2 Nano"}),
+        Scribe("tiny", "이 PC", {"": "TinyASR"}),
         # ChatGPT 구독으로는 음성 인식을 쓸 수 없다. OpenAI가 API 키로만 열어 두었다.
         Scribe("openai", "OpenAI", {"gpt-transcribe": "GPT Transcribe"}, "https://api.openai.com/v1", keyring="chatgpt"),
         Scribe("gemini", "Gemini", {"gemini-transcribe-1": "Transcribe 1"},

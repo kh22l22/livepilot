@@ -104,6 +104,6 @@ LivePilot 也是一个 MCP 服务器,Claude Code 和 Codex 可以通过它操作
 
 ## 许可证
 
-以 [MIT 许可证](../LICENSE)发布。一同安装的软件包和模型遵循各自的许可证。
+以 [MIT 许可证](../LICENSE)发布。一同安装的软件包和模型，以及附带的 [TinyASR 引擎](../livepilot/engine)(Apache 2.0)，遵循各自的许可证。
 
 <sub>Claude、ChatGPT、Gemini 等名称是各公司的商标。LivePilot 不是这些公司制作或认可的产品。</sub>

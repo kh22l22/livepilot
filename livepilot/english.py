@@ -248,9 +248,9 @@ ENGLISH = {
     "모델 {}개를 찾았습니다. 쓸 것만 남기고 저장하세요.": "Found {} models. Keep only the ones you want, then save.",
     "저장했습니다. 모델은 메뉴에서 고를 수 있습니다.": "Saved. You can choose the model in the menu.",
     "말을 글로 바꿔 줄 곳": "What turns your voice into text",
-    "고르면 마이크에 대고 한 말의 소리가 그 회사로 나가고, 요금은 그 회사의 계정에 붙습니다. 이 PC의 Whisper는 키도 요금도 없고 소리가 나가지 않습니다. 빈칸으로 저장하면 지웁니다.":
+    "고르면 마이크에 대고 한 말의 소리가 그 회사로 나가고, 요금은 그 회사의 계정에 붙습니다. 이 PC에서 받아쓰는 것은 키도 요금도 없고 소리가 나가지 않습니다. 빈칸으로 저장하면 지웁니다.":
         "If you choose one of these, the sound of what you say into the microphone goes to that company, which "
-        "bills your account there. Whisper on this PC needs no key, costs nothing, and sends no sound out. Save "
+        "bills your account there. Transcribing on this PC needs no key, costs nothing, and sends no sound out. Save "
         "an empty field to delete it.",
     "{} 주소": "{} address",
     "{} 키": "{} key",
@@ -400,6 +400,22 @@ ENGLISH = {
         "Understanding speech needs a few more packages. Run this in the livepilot "
         "folder:\n.venv\\Scripts\\python -m pip install -r requirements-voice.txt\nThe first time you turn it "
         "on, the speech model ({}, about 0.5 GB for small) is downloaded from Hugging Face.",
+    "Cohere Transcribe 2 Nano를 쓰려면 추가 설치가 필요합니다. livepilot 폴더에서 실행하세요:\n.venv\\Scripts\\python -m pip "
+    "install -r requirements-voice.txt\n처음 켤 때 모델(약 0.5GB)을 Hugging Face에서 내려받습니다.":
+        "Cohere Transcribe 2 Nano needs one more package. Run this in the livepilot "
+        "folder:\n.venv\\Scripts\\python -m pip install -r requirements-voice.txt\nThe first time you turn it "
+        "on, the model (about 0.5 GB) is downloaded from Hugging Face.",
+    "TinyASR을 쓰려면 추가 설치가 필요합니다. livepilot 폴더에서 실행하세요:\n.venv\\Scripts\\python -m pip install -r "
+    "requirements-voice.txt\n처음 켤 때 모델(약 40MB)을 Hugging Face에서 내려받습니다.":
+        "TinyASR needs one more package. Run this in the livepilot folder:\n.venv\\Scripts\\python -m pip install -r "
+        "requirements-voice.txt\nThe first time you turn it on, the model (about 40 MB) is downloaded from Hugging Face.",
+    "TinyASR은 이 언어({})를 알아듣지 못합니다. 메뉴의 '음성 인식'에서 Whisper를 골라 주세요.":
+        "TinyASR does not understand this language ({}). Choose Whisper under 'Speech recognition' in the menu.",
+    "이 PC에서는 TinyASR을 쓸 수 없습니다. 메뉴의 '음성 인식'에서 Whisper를 골라 주세요.":
+        "TinyASR cannot run on this PC. Choose Whisper under 'Speech recognition' in the menu.",
+    "Cohere Transcribe 2 Nano는 이 언어({})를 알아듣지 못합니다. 메뉴의 '음성 인식'에서 Whisper를 골라 주세요.":
+        "Cohere Transcribe 2 Nano does not understand this language ({}). Choose Whisper under 'Speech recognition' in "
+        "the menu.",
     "쓸 수 있는 마이크가 없습니다. 마이크를 꽂고 패널의 마이크 단추를 다시 눌러 주세요. 이미 꽂혀 있다면 Windows 설정의 시스템 > 소리 > 입력에서 그 마이크를 골라 주세요.":
         "There is no microphone to use. Plug one in and press the microphone button in the panel again. If one "
         "is already plugged in, choose it in Windows Settings under System > Sound > Input.",

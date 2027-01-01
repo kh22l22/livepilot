@@ -1,7 +1,7 @@
 """마이크로 한 말을 다른 회사나 내 서버의 음성 인식기로 받아쓰기.
 
 이 PC의 Whisper가 아닌 것을 고르면, 말한 소리가 그곳으로 나간다. 말 한 토막이 끝날 때마다 WAV 하나를 보내고 글을 받는다.
-말하는 도중에 되풀이해 받아쓰는 일은 하지 않는다. 그때마다 요금이 들기 때문이다.
+말하는 도중에 되풀이해 받아쓰는 일은 하지 않는다. 그때마다 요금이 들기 때문이다. 이 PC에서 도는 TinyASR만 그렇게 한다(tiny.py).
 """
 
 from __future__ import annotations
@@ -19,11 +19,12 @@ from types import SimpleNamespace
 import httpx2
 import numpy as np
 
-from . import config, vault, voice
+from . import config, nano, tiny, vault, voice
 from .words import t
 
 log = logging.getLogger(__name__)
 
+HERE = {"nano": nano, "tiny": tiny}  # 이 PC에서 도는, Whisper가 아닌 것
 PLACES = {"ko": "ko-KR", "en": "en-US", "ja": "ja-JP", "zh": "zh-CN"}  # 나라까지 적어야 하는 곳에 보낼 언어 이름
 CLOVA = {"ko": "Kor", "en": "Eng", "ja": "Jpn", "zh": "Chn"}
 WAITS = 1.0, 2.0, 5.0, 5.0, 5.0  # 리턴제로에 다 됐는지 묻는 간격(초). 너무 자주 물으면 거절한다
@@ -35,7 +36,7 @@ class ScribeError(Exception):
 
 
 def local(settings: config.Settings) -> bool:
-    return config.find_scribe(settings.scribe)[0].name == "whisper"
+    return config.find_scribe(settings.scribe)[0].here
 
 
 def lacking(settings: config.Settings, name: str) -> str:
@@ -47,12 +48,13 @@ def lacking(settings: config.Settings, name: str) -> str:
         return "" if model or settings.scribe_model else t("모델 이름")
     if scribe.id and not vault.key(scribe.owner, "id"):
         return t("아이디")
-    return "" if scribe.name == "whisper" or vault.key(scribe.owner) else t("키")
+    return "" if scribe.here or vault.key(scribe.owner) else t("키")
 
 
 def missing(settings: config.Settings) -> str:
     """음성 입력을 켜는 데 빠진 것이 있으면 안내 문구를 돌려준다."""
-    if problem := voice.missing(model=local(settings)):
+    own = config.find_scribe(settings.scribe)[0].name
+    if problem := voice.missing(model=own == "whisper") or (HERE[own].missing() if own in HERE else ""):
         return problem
     if need := lacking(settings, settings.scribe):
         return t("{}: {}가 없습니다. 메뉴의 '음성 인식'에서 '음성 인식 설정'을 열어 넣어 주세요.", config.scribe_label(settings.scribe), need)
@@ -63,17 +65,27 @@ def prepare(settings: config.Settings) -> None:
     """마이크를 켜면 바로 들을 수 있게 오래 걸리는 것을 미리 해 둔다. 마이크를 열거나 소리를 보내지는 않는다."""
     if missing(settings):
         return
-    if local(settings):
+    own = config.find_scribe(settings.scribe)[0].name
+    if own == "whisper":
         voice.prepare()
     else:
         import sounddevice  # noqa: F401
 
         _speech_finder()(np.zeros(voice.RATE, np.float32))
+        if own in HERE:
+            HERE[own].load(fetch=False)
 
 
-def pick(settings: config.Settings, tell: Callable[[str], None]) -> Remote | None:
-    """고른 음성 인식기. 이 PC에서 돌리는 것이면 None."""
+def pick(settings: config.Settings, tell: Callable[[str], None]) -> Callable[[np.ndarray], str] | None:
+    """고른 음성 인식기. 이 PC의 Whisper면 None."""
     scribe, model = config.find_scribe(settings.scribe)
+    for name, other in HERE.items():
+        if name != scribe.name:
+            other.drop()
+    if scribe.name == "nano":
+        return nano.writer(_speech_finder())
+    if scribe.name == "tiny":
+        return tiny.load()
     if scribe.name == "whisper":
         return None
     return Remote(scribe, model or settings.scribe_model, settings.scribe_sites.get(scribe.name, ""), tell)

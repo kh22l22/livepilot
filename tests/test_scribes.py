@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import io
 import json
+import sys
 import time
 import wave
 from email.parser import BytesParser
+from types import SimpleNamespace
 
 import httpx2
 import numpy as np
 import pytest
 
 from conftest import until
-from livepilot import config, scribes, vault, voice
+from livepilot import config, nano, scribes, tiny, vault, voice
 
 SAID = "메모장 열어 줘"
 SOUND = np.random.default_rng(5).normal(0, .1, voice.RATE).astype(np.float32)
 PREPARE = scribes.prepare  # 시험 중에는 꺼 두므로(conftest) 진짜를 따로 잡아 둔다
-AWAY = [name for name in config.scribe_names() if not name.startswith("whisper")]
+AWAY = [name for name in config.scribe_names() if not config.find_scribe(name)[0].here]
 
 
 @pytest.fixture(autouse=True)
@@ -294,3 +297,166 @@ def test_a_picked_whisper_replaces_the_one_in_memory(monkeypatch):
     assert voice.whisper() is second is not first and loaded == ["", "medium"]
     assert config.own_whisper(config.Settings(scribe="whisper:medium")) == "medium"
     assert config.own_whisper(config.Settings(scribe="groq")) == ""
+
+
+@pytest.fixture
+def fake_nano(monkeypatch, tmp_path):
+    """가짜 Nano. 내려받기와 모델 올리기를 기록한다."""
+    did, folder = [], tmp_path / "nano"
+
+    def download(store, revision, allow_patterns, local_files_only=False):
+        if local_files_only and not folder.exists():
+            raise FileNotFoundError(store)
+        if not local_files_only:
+            did.append("download")
+            folder.mkdir(exist_ok=True)
+            for name in allow_patterns:
+                (folder / name).touch()
+        return str(folder)
+
+    class Model:
+        def recognize(self, sound, **how):
+            did.append(how)
+            return SAID
+
+    monkeypatch.setattr(nano, "_model", None)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(snapshot_download=download))
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(SessionOptions=SimpleNamespace))
+    monkeypatch.setitem(sys.modules, "onnx_asr", SimpleNamespace(load_model=lambda **how: did.append("load") or Model()))
+    return did, folder
+
+
+def test_nano_writes_here_without_a_key(fake_nano, monkeypatch):
+    settings = config.Settings(scribe="nano")
+    assert scribes.local(settings) and not scribes.lacking(settings, "nano") and config.own_whisper(settings) == ""
+    write = scribes.pick(settings, print)
+    assert write(SOUND) == SAID and fake_nano[0][-1]["language"] == "ko" and fake_nano[0].count("load") == 1
+    monkeypatch.setattr(scribes, "_speech_finder", lambda: lambda sound: False)
+    before = len(fake_nano[0])
+    assert scribes.pick(settings, print)(SOUND) == "" and len(fake_nano[0]) == before  # 말이 아니면 모델에 넣지 않는다
+    scribes.pick(config.Settings(), print)
+    assert nano._model is None  # 다른 것으로 바꾸면 메모리를 돌려준다
+
+
+def test_nano_is_downloaded_only_when_the_microphone_is_turned_on(fake_nano):
+    did, folder = fake_nano
+    assert nano.load(fetch=False) is None and did == []
+    folder.mkdir()
+    (folder / nano.FILES[0]).touch()  # 받다가 끊겼다
+    assert nano.load(fetch=False) is None and did == []
+    assert nano.load() and did[:2] == ["download", "load"]
+    nano.drop()
+    assert nano.load(fetch=False) and did.count("download") == 1
+
+
+def test_nano_says_what_it_cannot_do(monkeypatch):
+    monkeypatch.setattr(voice, "missing", lambda **which: "")
+    monkeypatch.setattr(nano.importlib.util, "find_spec", lambda name: None)
+    assert "requirements-voice.txt" in scribes.missing(config.Settings(scribe="nano"))
+    monkeypatch.setattr(nano.importlib.util, "find_spec", lambda name: name)
+    assert not scribes.missing(config.Settings(scribe="nano"))
+    monkeypatch.setattr(voice, "LANGUAGE", "ru")
+    assert "Whisper" in scribes.missing(config.Settings(scribe="nano")) and not scribes.missing(config.Settings())
+
+
+class FakeEngine:
+    """가짜 TinyASR 엔진. 소리와 상관없이 정해 둔 낱말을 돌려준다."""
+
+    def __init__(self, words):
+        self.words, self.beams, self.freed = words, [], []
+
+    def tinyasr_load(self, *_):
+        return 1
+
+    def tinyasr_free(self, at):
+        self.freed.append("model")
+
+    def tinyasr_set_threads(self, *_):
+        pass
+
+    def tinyasr_file_new(self, at, language, beam, *_):
+        assert language == voice.LANGUAGE.encode()
+        self.beams.append(beam)
+        self.parts = [json.dumps(self.words).encode(), None]
+        return 2
+
+    def tinyasr_file_push(self, *_):
+        pass
+
+    def tinyasr_file_finish(self, _):
+        pass
+
+    def tinyasr_file_next(self, _):
+        return self.parts.pop(0)
+
+    def tinyasr_file_free(self, _):
+        self.freed.append("file")
+
+
+@pytest.fixture
+def fake_tiny(monkeypatch, tmp_path):
+    """가짜 엔진과 가짜 내려받기. 내려받은 파일의 이름을 기록한다."""
+    engine, got = FakeEngine([{"text": "메모", "start": .1, "end": .3}, {"text": "장", "start": .3, "end": .4, "join": True},
+                              {"text": "열어", "start": .5, "end": .7}, {"text": "줘.", "start": .8, "end": 1.0}]), []
+
+    def download(store, name, revision, local_files_only=False):
+        path = tmp_path / name.replace("/", "_")
+        if not path.exists():
+            if local_files_only:
+                raise FileNotFoundError(name)
+            got.append(name)
+            path.write_bytes(gzip.compress(b"model"))
+        return str(path)
+
+    monkeypatch.setattr(tiny, "_model", None)
+    monkeypatch.setattr(tiny, "_engine", lambda: engine)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(hf_hub_download=download))
+    return engine, got
+
+
+def test_tiny_is_downloaded_only_when_the_microphone_is_turned_on(fake_tiny):
+    got = fake_tiny[1]
+    assert tiny.load(fetch=False) is None and got == []
+    assert tiny.load() and got == ["models/ko.tzf.gz", "models/silero_vad.onnx.gz"]
+    tiny.drop()
+    assert tiny.load(fetch=False) and len(got) == 2
+
+
+def test_tiny_writes_while_the_user_is_talking(fake_tiny):
+    engine, settings, heard = fake_tiny[0], config.Settings(scribe="tiny"), []
+    assert scribes.local(settings) and not scribes.lacking(settings, "tiny") and config.own_whisper(settings) == ""
+    write = scribes.pick(settings, print)
+    assert write(SOUND) == "메모장 열어 줘." and write.ahead(SOUND) == [("메모장", .1, .4), ("열어", .5, .7), ("줘.", .8, 1.0)]
+    assert engine.beams == [tiny.SURE, tiny.QUICK] and engine.freed == ["file", "file"]
+    mic = voice.Voice(lambda kind, **data: heard.append(data["text"]), write)
+    for block in np.split(SOUND[:voice.BLOCK * 33], 33) + [np.zeros(voice.BLOCK, np.float32)] * 8:  # 0.24초만 쉰다
+        mic.hear(block)
+    mic._blocks.put(None)
+    mic.listen()
+    assert heard == ["메모장 열어 줘."]  # 말이 끝났다고 보는 0.5초를 기다리지 않는다
+    del write, mic
+    scribes.pick(config.Settings(), print)
+    assert tiny._model is None and engine.freed[-1] == "model"  # 다른 것으로 바꾸면 메모리를 돌려준다
+
+
+def test_the_real_engine_says_why_a_model_does_not_open():
+    with pytest.raises(RuntimeError, match="."):
+        tiny.Tiny(b"not a model", b"neither")
+
+
+def test_tiny_says_what_it_cannot_do(monkeypatch, tmp_path):
+    monkeypatch.setattr(voice, "missing", lambda **which: "")
+    settings = config.Settings(scribe="tiny")
+    monkeypatch.setattr(tiny.importlib.util, "find_spec", lambda name: None)
+    assert "requirements-voice.txt" in scribes.missing(settings)
+    monkeypatch.setattr(tiny.importlib.util, "find_spec", lambda name: name)
+    assert not scribes.missing(settings)
+    monkeypatch.setattr(voice, "LANGUAGE", "cy")
+    assert "Whisper" in scribes.missing(settings)
+    monkeypatch.setattr(voice, "LANGUAGE", "en")
+    monkeypatch.setattr(tiny, "ENGINE", tmp_path / "gone.dll")
+    assert "Whisper" in scribes.missing(settings) and tiny.HEARS["en"] == "en-ru-uk"
+
+
+def test_stop_is_understood_as_tiny_hears_it():
+    assert voice.is_stop("멈추어.") and voice.is_stop("멈 춰.") and not voice.is_stop("멈추어 둔 영상")

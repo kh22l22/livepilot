@@ -256,11 +256,11 @@ class Hearing(Dialog):
     def build(self) -> None:
         self.fields: dict[tuple[str, str], tuple[tk.Entry, tk.Label]] = {}  # 음성 인식기와 적을 것(key, id, site, model)
         self.head(t("말을 글로 바꿔 줄 곳"))
-        tk.Label(self.body, text=t("고르면 마이크에 대고 한 말의 소리가 그 회사로 나가고, 요금은 그 회사의 계정에 붙습니다. 이 PC의 Whisper는 키도 요금도 없고 "
+        tk.Label(self.body, text=t("고르면 마이크에 대고 한 말의 소리가 그 회사로 나가고, 요금은 그 회사의 계정에 붙습니다. 이 PC에서 받아쓰는 것은 키도 요금도 없고 "
                                    "소리가 나가지 않습니다. 빈칸으로 저장하면 지웁니다."), bg=BACK, fg=MUTED, font=(FONT, 9), anchor="w",
                  justify="left", wraplength=self.panel._px(480)).pack(fill="x", pady=(0, self.panel._px(8)))
         for scribe in config.SCRIBES.values():
-            if scribe.name in ("whisper", "server"):
+            if scribe.here or scribe.name == "server":
                 continue
             if scribe.placed:
                 self._add(scribe, "site", t("{} 주소", scribe.label))

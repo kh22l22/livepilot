@@ -109,6 +109,6 @@ LivePilot은 MCP 서버이기도 해서, Claude Code와 Codex가 LivePilot으로
 
 ## 라이선스
 
-[MIT 라이선스](../LICENSE)로 공개합니다. 함께 설치되는 패키지와 모델은 각자의 라이선스를 따릅니다.
+[MIT 라이선스](../LICENSE)로 공개합니다. 함께 설치되는 패키지와 모델, 함께 들어 있는 [TinyASR 엔진](../livepilot/engine)(Apache 2.0)은 각자의 라이선스를 따릅니다.
 
 <sub>Claude, ChatGPT, Gemini 등은 각 회사의 상표입니다. LivePilot은 이 회사들이 만들거나 보증한 제품이 아닙니다.</sub>

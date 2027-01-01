@@ -104,6 +104,6 @@ LivePilot は MCP サーバーでもあり、Claude Code と Codex から LivePi
 
 ## ライセンス
 
-[MIT ライセンス](../LICENSE)で公開しています。一緒にインストールされるパッケージとモデルは、それぞれのライセンスに従います。
+[MIT ライセンス](../LICENSE)で公開しています。一緒にインストールされるパッケージとモデル、同梱の[TinyASRエンジン](../livepilot/engine)(Apache 2.0)は、それぞれのライセンスに従います。
 
 <sub>Claude、ChatGPT、Gemini などは各社の商標です。LivePilot は各社が作った製品でも、認めた製品でもありません。</sub>

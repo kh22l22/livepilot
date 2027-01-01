@@ -2,7 +2,7 @@
 
 다른 회사의 음성 인식기를 고르면(scribes.py) 말한 소리가 그 회사로 나간다.
 
-말이 잠깐 끊길 때마다 그때까지의 말을 바로 보낸다. 그래픽카드로 빨리 받아쓸 수 있으면 말하는 도중에도 되풀이해
+말이 잠깐 끊길 때마다 그때까지의 말을 바로 보낸다. 그래픽카드나 TinyASR로 빨리 받아쓸 수 있으면 말하는 도중에도 되풀이해
 받아써서, "메모장 열어 줘"처럼 끝난 지시는 뒷말을 기다리지 않고 먼저 보낸다.
 """
 
@@ -43,7 +43,7 @@ TURN = re.compile(r"말고|라고|하고|라는|라며|아니|취소|잠깐|했|
 GRAVE = re.compile(rf"{RISKY.pattern}|지워|지우|버려|보내|부쳐|올려 ?줘", re.IGNORECASE)  # 되돌리기 어려워 끝까지 듣고 할 일
 CUTS_IN = re.compile(rf"{ORDER.pattern}|(^|\s)(말고|아니|취소|잠깐|잠시만|기다려|다시|빨리)|(지|하지) ?마(라|세요)?[.,!?]*$")
 Word = tuple[str, float, float]  # 낱말과 그 시작, 끝(초)
-STOP_WORDS = re.compile(r"(멈춰|멈춰줘|멈추세요|정지|그만|그만해|중지|스톱|스탑|stop)", re.IGNORECASE)
+STOP_WORDS = re.compile(r"(멈춰|멈춰줘|멈추어|멈추어줘|멈추세요|정지|그만|그만해|중지|스톱|스탑|stop)", re.IGNORECASE)
 
 
 def missing(microphone: bool = True, model: bool = True) -> str:
@@ -209,7 +209,7 @@ class Voice:
     def __init__(self, post: Callable[..., None], transcribe: Callable[[np.ndarray], str] | None = None,
                  echo: Callable[[], bool] = lambda: False, ahead: Callable[[np.ndarray], list[Word]] | None = None):
         self._post = post
-        self._ahead = ahead  # 말하는 도중에 받아쓰기. 느린 PC에서는 없다
+        self._ahead = ahead or getattr(transcribe, "ahead", None)  # 말하는 도중에 받아쓰기. 빠른 모델에만 있다
         self._echo = echo  # LivePilot이 소리로 답하는 중인가. 그 소리를 사용자의 지시로 들으면 안 된다
         self._transcribe = transcribe
         self._blocks: queue.Queue = queue.Queue()

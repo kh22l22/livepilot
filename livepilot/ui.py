@@ -478,12 +478,13 @@ class Panel:
         menu.title(t("이 PC에서 (소리가 나가지 않음)"))
         for name in config.scribe_names():
             scribe, model = config.find_scribe(name)
-            if inside and scribe.name != "whisper":
+            if inside and not scribe.here:
                 inside = False
                 menu.title(t("다른 곳에서 (소리가 그곳으로 나감)"))
             need = scribes.lacking(self.settings, name)
-            label = {"whisper": scribe.models.get(model), "server": f"{scribe.label} {self.settings.scribe_model}".strip()}.get(
-                scribe.name, config.scribe_label(name))
+            label = scribe.models[model] if scribe.here else config.scribe_label(name)
+            if scribe.name == "server":
+                label = f"{label} {self.settings.scribe_model}".strip()
             menu.add(label, self._open_hearing if need else lambda n=name: self.choose_scribe(n), on=(scribe, model) == now,
                      note=t("{} 넣기…", need) if need else "")
         menu.line()
